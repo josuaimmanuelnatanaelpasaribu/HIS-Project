@@ -1,0 +1,19 @@
+{
+    "name": "his-project-root",
+    "version": "1.0.0",
+    "description": "Hospital Information System (HIS) Microservices Root",
+    "scripts": {
+        "install-all": "cd gateway && npm install && cd ../pasien-service && npm install && cd ../doctor-service && npm install && cd ../visit-service && npm install && cd ../auth-service && npm install && cd ../web-client && npm install",
+        "build-all": "cd gateway && npm run build && cd ../pasien-service && npm run build && cd ../doctor-service && npm run build && cd ../visit-service && npm run build && cd ../auth-service && npm run build",
+        "dev-all": "start-services.bat",
+        "seed": "node seed.js",
+        "docker-up": "docker-compose up -d",
+        "docker-down": "docker-compose down"
+    },
+    "author": "Now You See Me",
+    "license": "MIT",
+    "dependencies": {
+        "bcrypt": "^6.0.0",
+        "mongoose": "^9.1.2"
+    }
+}

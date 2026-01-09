@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+.npm
+
+# Build outputs
+dist/
+build/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Docker volumes (local)
+data/
+
+# Test coverage
+coverage/
+
+# Temporary files
+tmp/
+temp/
+
+# Python (if any)
+__pycache__/
+*.py[cod]
+.py

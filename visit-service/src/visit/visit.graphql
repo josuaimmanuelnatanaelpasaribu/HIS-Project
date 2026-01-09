@@ -1,0 +1,90 @@
+# =====================================================
+# VISIT SERVICE - GRAPHQL SCHEMA
+# Apollo Federation Subgraph with Extended Types
+# Database: MongoDB (medical_db)
+# Port: 3003
+# Assigned: Josua
+# =====================================================
+
+# Extended types dari service lain menggunakan @extends dan @external
+# Ini memungkinkan federated queries untuk menggabungkan data
+
+extend type Pasien @key(fields: "id") {
+  id: ID! @external
+}
+
+extend type Doctor @key(fields: "id") {
+  id: ID! @external
+}
+
+# Main Visit type
+type Visit {
+  id: ID!
+  pasienId: ID!
+  doctorId: ID!
+  keluhan: String!
+  statusBayar: String
+  diagnosis: String
+  tindakan: String
+  
+  # Federated fields - resolved dari service lain
+  pasien: Pasien
+  doctor: Doctor
+  
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+# ==================== QUERIES ====================
+
+type Query {
+  # Mendapatkan semua kunjungan
+  visits: [Visit!]!
+  
+  # Mendapatkan kunjungan berdasarkan ID
+  visitById(id: ID!): Visit
+  
+  # Mendapatkan kunjungan berdasarkan ID pasien
+  # Exposed untuk MedPay Billing service
+  visitByPatientId(pasienId: ID!): [Visit!]!
+  
+  # Mendapatkan kunjungan berdasarkan ID dokter
+  visitsByDoctorId(doctorId: ID!): [Visit!]!
+}
+
+# ==================== MUTATIONS ====================
+
+type Mutation {
+  # Membuat kunjungan baru
+  # INTEGRATION: Cek pembayaran ke MedPay sebelum menyimpan
+  createVisit(input: CreateVisitInput!): Visit!
+  
+  # Memperbarui data kunjungan
+  updateVisit(id: ID!, input: UpdateVisitInput!): Visit
+  
+  # Menghapus kunjungan
+  deleteVisit(id: ID!): Boolean!
+  
+  # Memperbarui status pembayaran
+  updateVisitPaymentStatus(id: ID!, status: String!): Visit!
+}
+
+# ==================== INPUT TYPES ====================
+
+input CreateVisitInput {
+  pasienId: ID!
+  doctorId: ID!
+  keluhan: String!
+  diagnosis: String
+  tindakan: String
+}
+
+input UpdateVisitInput {
+  keluhan: String
+  statusBayar: String
+  diagnosis: String
+  tindakan: String
+}
+
+# Scalar type untuk DateTime
+scalar DateTime

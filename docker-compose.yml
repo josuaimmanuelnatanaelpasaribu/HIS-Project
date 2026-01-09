@@ -1,0 +1,143 @@
+networks:
+  his-network:
+    driver: bridge
+
+services:
+  # ==================== DATABASES ====================
+  pasien_db:
+    image: postgres:15-alpine
+    container_name: pasien_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_DB: pasien_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pasien_db_data:/var/lib/postgresql/data
+    networks:
+      - his-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  medical_db:
+    image: mongo:6.0
+    container_name: medical_db
+    platform: linux/amd64
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: mongo
+      MONGO_INITDB_ROOT_PASSWORD: mongo123
+    ports:
+      - "27017:27017"
+    volumes:
+      - medical_db_data:/data/db
+    networks:
+      - his-network
+    healthcheck:
+      test: [ "CMD-SHELL", "mongosh --quiet --eval 'db.runCommand(\"ping\").ok'" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==================== MICROSERVICES ====================
+  pasien-service:
+    build:
+      context: ./pasien-service
+      dockerfile: Dockerfile
+    container_name: pasien-service
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - DATABASE_HOST=pasien_db
+      - DATABASE_PORT=5432
+      - DATABASE_USER=postgres
+      - DATABASE_PASSWORD=postgres123
+      - DATABASE_NAME=pasien_db
+    depends_on:
+      pasien_db:
+        condition: service_healthy
+    networks:
+      - his-network
+    restart: unless-stopped
+
+  doctor-service:
+    build:
+      context: ./doctor-service
+      dockerfile: Dockerfile
+    container_name: doctor-service
+    ports:
+      - "3002:3002"
+    environment:
+      - PORT=3002
+      - MONGODB_URI=mongodb://mongo:mongo123@medical_db:27017/doctor_db?authSource=admin
+    depends_on:
+      medical_db:
+        condition: service_healthy
+    networks:
+      - his-network
+    restart: unless-stopped
+
+  visit-service:
+    build:
+      context: ./visit-service
+      dockerfile: Dockerfile
+    container_name: visit-service
+    ports:
+      - "3003:3003"
+    environment:
+      - PORT=3003
+      - MONGODB_URI=mongodb://mongo:mongo123@medical_db:27017/visit_db?authSource=admin
+      - MEDPAY_GATEWAY_URL=http://medpay-gateway:4000/graphql
+    depends_on:
+      medical_db:
+        condition: service_healthy
+    networks:
+      - his-network
+    restart: unless-stopped
+
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: auth-service
+    ports:
+      - "4003:4003"
+    environment:
+      - PORT=4003
+      - MONGODB_URI=mongodb://mongo:mongo123@medical_db:27017/auth_db?authSource=admin
+    depends_on:
+      medical_db:
+        condition: service_healthy
+    networks:
+      - his-network
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: his-gateway
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - PASIEN_SERVICE_URL=http://pasien-service:3001/graphql
+      - DOCTOR_SERVICE_URL=http://doctor-service:3002/graphql
+      - VISIT_SERVICE_URL=http://visit-service:3003/graphql
+      - AUTH_SERVICE_URL=http://auth-service:4003/graphql
+    depends_on:
+      - pasien-service
+      - doctor-service
+      - visit-service
+      - auth-service
+    networks:
+      - his-network
+    restart: unless-stopped
+
+volumes:
+  pasien_db_data:
+  medical_db_data:

@@ -1,0 +1,62 @@
+# =====================================================
+# PASIEN SERVICE - GRAPHQL SCHEMA
+# Apollo Federation Subgraph
+# Database: PostgreSQL (pasien_db)
+# Port: 3001
+# Assigned: Ghazi
+# =====================================================
+
+# Entity dengan directive @key untuk Apollo Federation
+# Ini adalah Single Source of Truth untuk data pasien
+type Pasien @key(fields: "id") {
+  id: ID!
+  nama: String!
+  nik: String!
+  alamat: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+# ==================== QUERIES ====================
+
+type Query {
+  # Mendapatkan semua pasien
+  pasiens: [Pasien!]!
+  
+  # Mendapatkan pasien berdasarkan ID
+  # Exposed untuk MedPay Billing service
+  pasienById(id: ID!): Pasien
+  
+  # Mendapatkan pasien berdasarkan NIK
+  pasienByNik(nik: String!): Pasien
+}
+
+# ==================== MUTATIONS ====================
+
+type Mutation {
+  # Membuat pasien baru
+  createPasien(input: CreatePasienInput!): Pasien!
+  
+  # Memperbarui data pasien
+  updatePasien(id: ID!, input: UpdatePasienInput!): Pasien
+  
+  # Menghapus pasien
+  deletePasien(id: ID!): Boolean!
+}
+
+# ==================== INPUT TYPES ====================
+
+input CreatePasienInput {
+  nama: String!
+  nik: String!
+  alamat: String
+}
+
+input UpdatePasienInput {
+  nama: String
+  nik: String
+  alamat: String
+}
+
+# Scalar type untuk DateTime
+scalar DateTime

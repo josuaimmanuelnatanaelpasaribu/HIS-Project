@@ -1,0 +1,60 @@
+# =====================================================
+# DOCTOR SERVICE - GRAPHQL SCHEMA
+# Apollo Federation Subgraph
+# Database: MongoDB (medical_db)
+# Port: 3002
+# Assigned: Josua
+# =====================================================
+
+# Entity dengan directive @key untuk Apollo Federation
+type Doctor @key(fields: "id") {
+  id: ID!
+  nama: String!
+  spesialisasi: String!
+  jadwal: [String]
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+# ==================== QUERIES ====================
+
+type Query {
+  # Mendapatkan semua dokter
+  doctors: [Doctor!]!
+  
+  # Mendapatkan dokter berdasarkan ID
+  doctorById(id: ID!): Doctor
+  
+  # Mendapatkan dokter berdasarkan spesialisasi
+  doctorsBySpesialisasi(spesialisasi: String!): [Doctor!]!
+}
+
+# ==================== MUTATIONS ====================
+
+type Mutation {
+  # Membuat dokter baru
+  createDoctor(input: CreateDoctorInput!): Doctor!
+  
+  # Memperbarui data dokter
+  updateDoctor(id: ID!, input: UpdateDoctorInput!): Doctor
+  
+  # Menghapus dokter
+  deleteDoctor(id: ID!): Boolean!
+}
+
+# ==================== INPUT TYPES ====================
+
+input CreateDoctorInput {
+  nama: String!
+  spesialisasi: String!
+  jadwal: [String]
+}
+
+input UpdateDoctorInput {
+  nama: String
+  spesialisasi: String
+  jadwal: [String]
+}
+
+# Scalar type untuk DateTime
+scalar DateTime
